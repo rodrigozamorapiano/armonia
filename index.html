@@ -6763,12 +6763,403 @@ RQ(7,'Evaluación final del tema',
 
 window.AH_LESSON.TOPICS[42]=STEPS;
 })();
+(function(){'use strict';
+var A=window.AH,C=window.AH_C,el=A.el,quiz=C.quiz,match=C.match,mkKb=C.mkKb,kbBuild=C.kbBuild,entry=C.entry,expectCheck=C.expectCheck;
+var STEPS=[];
+function last(o){STEPS[STEPS.length-1].sol=o;}
+function S(st,ti,r,auto){STEPS.push({st:st,ti:ti,r:r,auto:!!auto});}
+function N(s){var m=/^([A-G])(#|b)?(\d)$/.exec(s),a=m[2]==='#'?1:m[2]==='b'?-1:0,n={l:m[1],a:a,o:+m[3]};return {s:A.stpOf(n),a:a,m:A.midOf(n),l:n.l,o:n.o};}
+function mids(list){return list.split(' ').map(function(x){return N(x).m;});}
+function pm(list){return mids(list).join(',');}
+function pc(cols){return cols.split(' ').map(function(c){return pm(c.replace(/,/g,' '));}).join(';');}
+function sbox(h){return '<div class="svgbox">'+h+'</div>';}
+function table(rows,heads){return '<div class="scroll"><table class="tbl"><tr>'+heads.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';}
+function stf(list,o){o=o||{};return A.staff({sig:o.sig||0,gap:o.gap||40,bar:true,notes:list.split(' ').map(function(x,i){var n=N(x);return {s:n.s,a:n.a,open:o.open!==false,stem:!!o.stem,lab:o.lab?o.lab[i]:undefined};}),art:o.art});}
+function cstf(cols,o){o=o||{};var ns=[],cs=cols.split(' ');cs.forEach(function(c,ci){c.split(',').forEach(function(x,k){var n=N(x);ns.push({c:ci,s:n.s,a:n.a,open:o.open!==false,lab:(k===0&&o.lab)?o.lab[ci]:undefined});});});return A.staff({sig:o.sig||0,gap:o.gap||52,notes:ns,cols:cs.length,bar:true,w:o.w});}
+function cmid(cols){return cols.split(' ').map(function(c){return c.split(',').map(function(x){return N(x).m;});});}
+function pb(label,kind,payload,dt){return '<button class="btn ghost sm" data-p="'+kind+'|'+(dt||'')+'|'+payload+'">▶ '+label+'</button>';}
+function wire(b){[].forEach.call(b.querySelectorAll('[data-rh]'),function(x){x.onclick=function(){if(window.AH_RH)window.AH_RH(x.getAttribute('data-rh'),b,x.dataset.ts?x.dataset.ts.split('/').map(Number):null);};});[].forEach.call(b.querySelectorAll('[data-p]'),function(x){x.onclick=function(){var p=x.getAttribute('data-p').split('|'),k=p[0],dt=p[1]?+p[1]:0,pl=p[2];
+ if(k==='tl'){A.tl(pl,dt||.5);return;}if(k==='art'){var q=pl.split(':');window.AH_PLAYNOTES(q[1].split(',').map(function(m){return {m:+m,f:q[0]};}),dt||.45);return;}if(k==='chord')A.chord(pl.split(',').map(Number),1.8);else if(k==='seq')A.seq(pl.split(',').map(Number),dt||.4);else if(k==='chords')A.chords(pl.split(';').map(function(c){return c.split(',').map(Number);}),dt>20?dt/1000:(dt||.9));};});}
+function RQ(st,ti,html,qs){var has=qs&&qs.length;S(st,ti,function(b,api){b.innerHTML=html+(has?'<div id="qq" style="margin-top:14px"></div>':'');wire(b);if(has)quiz(b.querySelector('#qq'),api,qs);},!has);}
+function KB(st,ti,intro,rounds){S(st,ti,function(b,api){b.innerHTML=intro||'';wire(b);kbBuild(b,api,rounds);});last({kb:rounds.map(function(r){return r.pcs;})});}
+function ENT(st,ti,intro,rounds){S(st,ti,function(b,api){b.innerHTML=intro||'';wire(b);entry(b,api,rounds);});last({ent:rounds.map(function(r){return r.ex||null;})});}
+function MT(st,ti,intro,head,cats,rows){S(st,ti,function(b,api){b.innerHTML=intro||'';wire(b);var w=el('<div style="margin-top:12px"></div>');b.appendChild(w);match(w,api,{head:head,cats:cats,rows:rows.map(function(x){return {l:x[0],ans:x[1]};})});});}
+function NE(st,ti,intro,rounds){var rr=rounds;ENT(st,ti,intro,rounds.map(function(r){var g=N(r.g),w=N(r.w),sig=r.sig||0;return {sig:sig,cols:2,nohit:[0],txt:r.txt,why:r.why,given:[{c:0,s:g.s,a:g.a}],check:function(ns){var n=ns[1];if(!n)return {ok:false,cls:[],msg:'Escribe una nota en la columna 2.'};var ok=n.s===w.s&&n.a===w.a;return {ok:ok,cls:['',ok?'ok':'bad'],msg:'Revisa el número (contando letras) y la calidad (contando semitonos).'};}};}));last({ne:rr.map(function(r){return {w:r.w,sig:r.sig||0};})});}
+function EXP(sig,list,txt,why,extra){var ns=list.split(' ').map(N);var o={sig:sig||0,cols:ns.length,txt:txt,why:why,check:expectCheck(ns.map(function(n){return {s:n.s,a:n.a};}))};o.ex={sig:sig||0,l:list};if(extra)for(var k in extra)o[k]=extra[k];return o;}
+/* acordes */
+var QI={M:[0,4,7],m:[0,3,7],d:[0,3,6],a:[0,4,8],M7:[0,4,7,11],m7:[0,3,7,10],D7:[0,4,7,10],h7:[0,3,6,10],d7:[0,3,6,9],mM7:[0,3,7,11]};
+var QS={M:'',m:'m',d:'°',a:'+',M7:'maj7',m7:'m7',D7:'7',h7:'m7♭5',d7:'°7',mM7:'m(maj7)'};
+function K(l,a,type,o,inv){return {l:l,a:a,t:type,o:o,i:inv||0};}
+function spell(k){var iv=QI[k.t],i0=A.LET.indexOf(k.l),base=A.PC[k.l]+k.a+12*(k.o+1),out=[];iv.forEach(function(x,j){var q=i0+2*j,li=q%7,oo=k.o+Math.floor(q/7);out.push({l:A.LET[li],a:base+x-(A.PC[A.LET[li]]+12*(oo+1)),o:oo});});
+ for(var r=0;r<k.i;r++){var f=out.shift();f.o+=1;out.push(f);}return out;}
+function chm(k){return spell(k).map(A.midOf);}
+function chs(specs,o){o=o||{};var ns=[];specs.forEach(function(k,ci){spell(k).forEach(function(n,j){ns.push({c:ci,s:A.stpOf(n),a:n.a,open:o.open!==false,lab:(j===0&&o.lab)?o.lab[ci]:undefined});});});return A.staff({sig:o.sig||0,gap:o.gap||56,notes:ns,cols:specs.length,bar:true,w:o.w});}
+function cif(k){return k.l+A.accS(k.a)+QS[k.t]+(k.i?'/'+(function(){var n=spell(k)[0];return n.l+A.accS(n.a);})():'');}
+function chp(specs,dt){return pb('Escuchar','chords',specs.map(function(k){return chm(k).join(',');}).join(';'),dt||1000);}
+function chb(k){return pb(cif(k),'chord',chm(k).join(','));}
+function ARP(sig,k,txt,why){var ns=spell(k).map(function(n){return {s:A.stpOf(n),a:n.a};});return {sig:sig||0,cols:ns.length,txt:txt,why:why,check:expectCheck(ns),ex:{sig:sig||0,l:spell(k).map(function(n){return n.l+(n.a===1?'#':n.a===-1?'b':'')+n.o;}).join(' ')}};}
+
+function tlp(label,s,u){return pb(label,'tl',s,u);}
+function cp(cols,lab,w,gap){return sbox(cstf(cols,{lab:lab,gap:gap||60,w:w}));}
+function cpb(cols,label,dt){return pb(label,'chords',pc(cols),dt||1100);}
+
+/* Tema 43 · Contrapunto imitativo y procedimientos polifónicos */
+/* ---------- auxiliares propios ---------- */
+var VR=[];
+function vn(str,durs,t0,sh){var t=t0,out=[];str.split(' ').forEach(function(x,i){var d=durs[i%durs.length];out.push([N(x).m+(sh||0),t,d]);t+=d;});return out;}
+function vbtn(label,vs,u){VR.push({v:vs,u:u||.5});return '<button class="btn ghost sm" data-vi="'+(VR.length-1)+'">▶ '+label+'</button>';}
+function vplay(vs,u){var c=A.ac();if(!c)return;var t0=c.currentTime+.06;vs.forEach(function(v){v.forEach(function(e){A.tone(e[0],t0+e[1]*u,e[2]*u*.95,.22);});});}
+function wv(b){[].forEach.call(b.querySelectorAll('[data-vi]'),function(x){x.onclick=function(){var r=VR[+x.getAttribute('data-vi')];vplay(r.v,r.u);};});}
+function slot(vs,n){var t=[],i;for(i=0;i<n;i++){var ns=[];vs.forEach(function(v){v.forEach(function(e){if(e[1]===i)ns.push(e[0]);});});t.push((ns.length?ns.join('/'):'r')+':1');}return t.join(',');}
+function RV(st,ti,html,qs){var has=qs&&qs.length;S(st,ti,function(b,api){b.innerHTML=html+(has?'<div id="qq" style="margin-top:14px"></div>':'');wire(b);wv(b);if(has)quiz(b.querySelector('#qq'),api,qs);},!has);}
+function ENG(st,ti,intro,d,hits){S(st,ti,function(b,api){b.innerHTML=intro;wire(b);wv(b);entry(b,api,[d]);});last({hits:hits});}
+function chk(exp,msg){return function(ns){var cls=[],bad=0,miss=0;Object.keys(exp).forEach(function(c){var e=exp[c],n=ns[c];if(!n){miss++;cls[c]='';return;}if(n.s===e.s&&n.a===e.a)cls[c]='ok';else{cls[c]='bad';bad++;}});
+ if(miss)return {ok:false,cls:cls,msg:'Faltan '+miss+' nota'+(miss>1?'s':'')+'.'};if(bad)return {ok:false,cls:cls,msg:msg||'Las notas en rojo no son correctas.'};return {ok:true,cls:cls};};}
+var MA='C4 G4 A4 G4 F4 E4 D4 C4',CAN='C4 G4 A4,C5 G4,G5 F4,A5 E4,G5 D4,F5 C4,E5 D5 C5';
+var CANV=[vn(MA,[1],0,0),vn(MA,[1],2,12)];
+/* ============ ETAPA 1 · Definición y fundamentos ============ */
+RV(0,'La imitación como principio constructivo',
+ '<div class="def"><b>Imitación:</b> procedimiento por el que una voz (<b>consecuente</b>, <i>comes</i>) reproduce, con o sin transformación, un motivo, tema o frase que acaba de presentar otra voz (<b>antecedente</b>, <i>dux</i>). Es el principio que da unidad temática a la polifonía: todas las voces comparten el mismo material.</div>'
+ +table([['Intervalo de imitación','Distancia entre las alturas de dux y comes','Unísono, 2.ª, 3.ª, 4.ª, 5.ª, 8.ª'],['Distancia temporal','Retraso con que entra el comes','Uno o varios tiempos, o compases'],['Fidelidad','Cuánto se conserva de los intervalos y de los valores','Estricta (canon) o libre'],['Transformación','Qué se altera del modelo','Directa, contraria, aumentación, disminución, retrógrada']],['Parámetro','Qué define','Ejemplos'])
+ +'<p>Ejemplo ilustrativo: la segunda voz repite la melodía una octava más aguda, dos tiempos después.</p>'
+ +cp(CAN,['dux','','comes','','','','','','',''],560,44)
+ +'<div class="row">'+vbtn('Solo la primera voz',[CANV[0]],.5)+vbtn('Las dos voces',CANV,.5)+'</div>',
+ [{q:'La voz que presenta primero el motivo se llama…',opts:['Antecedente (dux)','Consecuente (comes)','Contrasujeto'],ans:0,why:'Dux = guía; comes = compañero que responde.'},
+  {q:'En una imitación estricta se mantienen constantes…',opts:['El intervalo y la distancia temporal de imitación','Solo los ritmos','La tonalidad en todas las notas'],ans:0,why:'Si cambian, la imitación deja de ser estricta.'},
+  {q:'Que la imitación sea un principio constructivo y no un simple adorno significa que…',opts:['Todas las voces derivan su material de un mismo motivo','Se usa solo al final de las obras','Sustituye a la armonía'],ans:0,why:'La unidad de la obra procede de ese material compartido.'}]);
+RV(0,'El canon: imitación estricta',
+ '<div class="def"><b>Canon:</b> imitación <b>estricta y continuada</b>: la segunda voz (y las siguientes) reproduce la melodía de la primera, a distancia fija de tiempo y a un intervalo fijo, durante toda la pieza o sección. Se denomina por el número de voces y el intervalo: <i>canon a dos voces a la 8.ª</i>, <i>canon a tres voces a la 5.ª</i>.</div>'
+ +table([['Canon finito','Termina con una cadencia o coda; cada voz se detiene al acabar el modelo'],['Canon perpetuo (infinito, rueda o <i>round</i>)','La melodía vuelve al comienzo: cada voz puede repetirla indefinidamente; <i>Frère Jacques</i> es un canon perpetuo al unísono'],['Canon con bajo libre','Dos voces en canon sobre un bajo que no imita (Pachelbel, Canon en re, sobre un bajo ostinato de ocho notas)'],['Canon doble','Dos cánones simultáneos con dos modelos distintos']],['Tipo','Rasgo'])
+ +'<p>Las <i>Variaciones Goldberg</i> de Bach (BWV 988) contienen un canon en cada tercera variación (3, 6, 9… 27), con intervalo de imitación creciente: unísono, 2.ª, 3.ª… hasta la 9.ª.</p>',
+ [{q:'Un canon cuya melodía vuelve al principio y puede repetirse sin fin se llama…',opts:['Perpetuo (infinito)','Finito','Doble'],ans:0,why:'La repetición cíclica define el canon perpetuo.'},
+  {q:'En las Variaciones Goldberg aparece un canon cada…',opts:['Tres variaciones','Dos variaciones','Diez variaciones'],ans:0,why:'Variaciones 3, 6, 9… 27.'},
+  {q:'El canon se distingue de la imitación libre porque en el canon…',opts:['La imitación es estricta durante toda la sección','Las voces no se imitan','Solo hay una voz'],ans:0,why:'En la imitación libre la fidelidad se pierde tras las primeras notas.'}]);
+RV(0,'Procedimientos canónicos y de imitación',
+ '<div class="def">La respuesta puede transformar el modelo. Los procedimientos clásicos son:</div>'
+ +table([['Directo (recto)','Se copia el modelo con los mismos intervalos y valores','Do–Re–Mi → Sol–La–Si'],['Contrario (inversión, espejo)','Cada intervalo ascendente se vuelve descendente y viceversa','Do–Re–Mi → Do–Si–La (inversión diatónica)'],['Aumentación','Los valores se multiplican (normalmente ×2)','Negra → blanca'],['Disminución','Los valores se dividen (normalmente ÷2)','Negra → corchea'],['Retrógrado (<i>cancrizans</i>, canon cangrejo)','El modelo se lee de atrás hacia delante','Do–Re–Mi → Mi–Re–Do']],['Procedimiento','Qué se hace','Ejemplo con Do–Re–Mi'])
+ +'<p>Se pueden combinar: la <i>Ofrenda musical</i> de Bach (BWV 1079) incluye un <b>canon cancrizans</b> y un canon <b>per augmentationem in contrario</b> (por aumentación y movimiento contrario).</p>'
+ +'<div class="row">'+vbtn('Directo',[vn('C4 D4 E4 C4',[1],0,0),vn('G4 A4 B4 G4',[1],4,0)],.45)+vbtn('Contrario',[vn('C4 D4 E4 C4',[1],0,0),vn('C5 B4 A4 C5',[1],4,0)],.45)+vbtn('Aumentación',[vn('C4 D4 E4 C4',[1],0,0),vn('C5 D5 E5 C5',[2],0,0)],.45)+vbtn('Retrógrado',[vn('C4 D4 E4 C4',[1],0,0),vn('C4 E4 D4 C4',[1],4,0)],.45)+'</div><p class="lbl">Ejemplo ilustrativo: cada pulsación presenta el motivo y su transformación.</p>',
+ [{q:'La inversión diatónica de Sol–La–Si, empezando en Sol, es…',opts:['Sol–Fa–Mi','Si–La–Sol','Sol–La–Si con valores dobles'],ans:0,why:'Cada paso ascendente se convierte en descendente.'},
+  {q:'El canon cancrizans consiste en…',opts:['Leer el modelo de atrás hacia delante','Duplicar los valores','Invertir los intervalos'],ans:0,why:'Es el procedimiento retrógrado («canon cangrejo»).'},
+  {q:'En una aumentación ×2, el modelo…',opts:['Dura el doble','Dura la mitad','Mantiene la duración'],ans:0,why:'Los valores se multiplican por dos.'}]);
+/* ============ ETAPA 2 · Clasificación y características ============ */
+MT(1,'Clasifica los procedimientos de imitación',
+ '<p>Directo, contrario, aumentación, disminución y retrógrado. Clasifica cada respuesta respecto de su modelo.</p>','¿Qué procedimiento es?',['Directo','Contrario','Aumentación','Disminución','Retrógrado'],
+ [['Do–Re–Mi se responde Sol–La–Si',0],['Do–Re–Mi se responde Do–Si–La',1],['Negra–negra–blanca se responde blanca–blanca–redonda',2],['Corchea–corchea–negra se responde semicorchea–semicorchea–corchea',3],['Do–Re–Mi–Fa se responde Fa–Mi–Re–Do',4],['El perfil ascendente del modelo aparece como espejo descendente',1]]);
+MT(1,'Contrapunto riguroso, libre e invertible',
+ '<div class="def"><b>Riguroso (estricto):</b> sigue las cinco especies de Fux; disonancias muy limitadas. <b>Libre:</b> admite mayor variedad rítmica y de disonancias, conservando la independencia de las líneas. <b>Invertible (doble):</b> las voces pueden intercambiar sus posiciones (la aguda pasa a grave y viceversa) y seguir siendo correctas.</div>'
+ +'<p>Clasifica cada afirmación.</p>','¿De qué tipo de contrapunto se trata?',['Riguroso','Libre','Invertible'],
+ [['Se rige por las cinco especies, con disonancias solo de paso, bordadura y suspensión',0],['Admite ritmos y disonancias más variados, sin dejar de ser independiente',1],['Sigue siendo correcto si se intercambian las posiciones de las voces',2],['Los saltos de 7.ª y de tritono melódico están prohibidos',0],['Condiciona la elección de intervalos: se evitan los que se vuelven disonantes al invertir',2],['El de la mayor parte de las invenciones de Bach, no sometido a una especie concreta',1]]);
+MT(1,'Textura a dos, tres y cuatro voces',
+ '<p>El número de voces fija cuántos pares de voces hay que controlar: n voces forman n(n−1)/2 pares.</p>','¿Con cuántas voces se corresponde?',['A dos voces','A tres voces','A cuatro voces'],
+ [['Un solo par de voces en el que vigilar quintas y octavas paralelas',0],['Tres pares de voces entre los que vigilar los paralelismos',1],['Seis pares de voces: hay más riesgo de paralelismos ocultos',2],['La armonía queda sugerida solo por terceras, sextas y notas esenciales',0],['Una tríada completa puede sonar en cada tiempo sin duplicar ninguna nota',1],['Es habitual duplicar la fundamental o alguna nota de la tríada',2]]);
+/* ============ ETAPA 3 · Construcción y procedimientos ============ */
+ENG(2,'Construye la imitación a la 5.ª',
+ '<p>En un canon a la 5.ª superior, a distancia de <b>dos tiempos</b>, la segunda voz repite el modelo una 5.ª justa más aguda. El modelo (voz grave) ya está escrito en las columnas 1 a 6; escribe la entrada del comes a partir de la columna 3: sus cuatro primeras notas, una 5.ª más agudas.</p>',
+ {sig:0,cols:6,nohit:[0,1],given:[{c:0,s:0,a:0},{c:1,s:-1,a:0},{c:2,s:2,a:0},{c:3,s:3,a:0},{c:4,s:2,a:0},{c:5,s:-2,a:0}],
+  txt:'Modelo: Mi–Re–Sol–La–Sol–Do. Escribe las columnas 3 a 6: el comes entra a la 5.ª superior, dos tiempos después.',
+  why:'Mi–Re–Sol–La se transportan una 5.ª justa arriba: Si–La–Re–Mi. Con Sol–La del modelo forman 3.ª, unísono, 5.ª y 10.ª.',
+  check:chk({2:{s:4,a:0},3:{s:3,a:0},4:{s:6,a:0},5:{s:7,a:0}},'El comes debe ser el modelo una 5.ª justa más agudo: Si–La–Re–Mi.')},
+ [[2,4,0],[3,3,0],[4,6,0],[5,7,0]]);
+RV(2,'Aumentación y disminución: cálculo',
+ '<p><b>Procedimiento:</b> en la aumentación (o la disminución) se multiplican (o dividen) <b>todas</b> las duraciones por el mismo factor; el motivo conserva la sucesión de alturas. Si la voz que aumenta empieza a la vez que el modelo, termina el modelo cuando ella lleva recorrida la fracción 1/factor.</p>'
+ +'<div class="row">'+vbtn('Aumentación ×2 (modelo y respuesta)',[vn('C4 D4 E4 C4',[1],0,0),vn('C5 D5 E5 C5',[2],0,0)],.45)+vbtn('Disminución ÷2 (después del modelo)',[vn('C4 D4 E4 C4',[1],0,0),vn('C5 D5 E5 C5',[.5],4,0)],.45)+'</div>',
+ [{q:'Un modelo negra–negra–blanca, en aumentación ×2, se escribe…',opts:['Blanca–blanca–redonda','Corchea–corchea–negra','Negra–negra–blanca con puntillo'],ans:0,why:'Todos los valores se duplican.'},
+  {q:'Un motivo de 2 compases de 4/4 aparece en aumentación ×2: ocupa…',opts:['4 compases','1 compás','3 compases'],ans:0,why:'2 × 2 = 4 compases.'},
+  {q:'En un canon por aumentación ×2, cuando el dux termina su motivo, el comes ha recorrido…',opts:['La mitad del motivo','Todo el motivo','Un cuarto del motivo'],ans:0,why:'Avanza a la mitad de velocidad.'},
+  {q:'Un motivo de 4 tiempos, en disminución ×2, dura…',opts:['2 tiempos','8 tiempos','4 tiempos'],ans:0,why:'Todos los valores se reducen a la mitad.'}]);
+MT(2,'La inversión de los intervalos',
+ '<div class="def">En el <b>contrapunto invertible a la octava</b> la voz grave pasa una octava arriba (o la aguda una octava abajo). Cada intervalo n pasa a ser su complemento a 9: <b>n → 9 − n</b>; las especies se invierten (mayor ↔ menor, aumentado ↔ disminuido, justo ↔ justo).</div>'
+ +'<p>¿En qué intervalo se convierte cada uno tras la inversión a la octava?</p>','El intervalo invertido es…',['2.ª','3.ª','4.ª','5.ª','6.ª','7.ª'],
+ [['Una 6.ª',1],['Una 4.ª',3],['Una 2.ª',5],['Una 5.ª',2],['Una 3.ª',4],['Una 7.ª',0]]);
+/* ============ ETAPA 4 · Reglas y excepciones ============ */
+RV(3,'Reglas del canon',
+ '<ol><li><b>Consonancia vertical:</b> en cada tiempo fuerte, las notas simultáneas de las dos voces forman consonancia; las disonancias, solo de paso, bordadura o suspensión.</li><li><b>Sin paralelismos prohibidos:</b> no hay quintas ni octavas paralelas entre las voces, ni en la entrada del comes ni en el resto.</li><li><b>Melodía «canonizable»:</b> el modelo debe poder sonar contra sí mismo a la distancia elegida; esto limita sus saltos y su ritmo.</li><li><b>Canon real y canon tonal:</b> en el real, la transposición es exacta; en el <b>tonal</b>, se ajustan algunos intervalos (3.ª mayor/menor) para permanecer en la tonalidad.</li><li><b>Final:</b> en el canon finito, se añade una coda o cadencia libre que cierre la pieza y justifique la salida de las voces.</li></ol>',
+ [{q:'En un canon tonal a la 5.ª, una 2.ª mayor del modelo puede responderse como 2.ª menor para…',opts:['Permanecer dentro de la tonalidad','Evitar el compás','Cambiar el modo'],ans:0,why:'Es el ajuste que distingue al canon tonal del real.'},
+  {q:'Para evitar quintas paralelas en un canon, hay que comprobar…',opts:['La combinación de cada nota con la que suena a la vez en la otra voz','Solo la primera nota','Únicamente el bajo'],ans:0,why:'La relación vertical se repite a cada paso del canon.'},
+  {q:'Un canon finito suele concluir con…',opts:['Una coda o cadencia libre','Un cambio de armadura','Un solo en la mano izquierda'],ans:0,why:'La coda libre cierra tras terminar la imitación.'}]);
+RV(3,'Reglas del contrapunto invertible',
+ table([['A la octava','n → 9 − n','5.ª justa → 4.ª (disonante contra el bajo): se usa con cuidado. 3.ª ↔ 6.ª, 7.ª ↔ 2.ª'],['A la décima','n → 11 − n','3.ª ↔ 8.ª y 6.ª ↔ 5.ª: se evitan las terceras y sextas paralelas, que se volverían octavas y quintas paralelas'],['A la duodécima','n → 13 − n','3.ª ↔ 10.ª, 5.ª ↔ 8.ª, 6.ª ↔ 7.ª: la 6.ª se evita como consonancia (se vuelve 7.ª)']],['Inversión','Fórmula','Consecuencia al escribir'])
+ +'<p>Regla común: al escribir el contrapunto doble, <b>comprueba cada intervalo en las dos posiciones</b>; si en alguna aparece una disonancia sin tratar o un paralelismo prohibido, hay que cambiar la nota.</p>',
+ [{q:'En el contrapunto a la décima se evitan las terceras paralelas porque…',opts:['Al invertir serían octavas paralelas','Son disonantes','Anulan el modo'],ans:0,why:'3.ª → 8.ª al invertir a la décima.'},
+  {q:'En el contrapunto a la duodécima, la 6.ª se evita como consonancia porque…',opts:['Se convierte en una 7.ª','Se convierte en una 4.ª','Se convierte en un tritono'],ans:0,why:'6.ª → 7.ª (13 − 6).'},
+  {q:'A la octava, una 5.ª justa se usa con cuidado porque…',opts:['Pasa a ser una 4.ª, disonante contra el bajo','Pasa a ser una 3.ª','Pasa a ser una 2.ª'],ans:0,why:'9 − 5 = 4.'}]);
+RV(3,'Independencia y equilibrio a tres y cuatro voces',
+ '<ol><li><b>Ámbitos:</b> cada voz permanece en su tesitura (aproximadamente: soprano do4–sol5, contralto sol3–re5, tenor do3–sol4, bajo mi2–re4) y las voces no se amontonan.</li><li><b>Espaciado:</b> en las voces superiores, la distancia entre dos voces contiguas no suele pasar de una octava; el bajo puede separarse más.</li><li><b>Continuidad:</b> las voces no se detienen a la vez: mientras una cadencia o respira, otra continúa, para que la música fluya.</li><li><b>Cruces:</b> se admiten con moderación, nunca en las cadencias ni en las entradas importantes.</li><li><b>Paralelismos:</b> en cuatro voces hay seis pares: las quintas y octavas paralelas siguen prohibidas en cualquiera de ellos.</li><li><b>Equilibrio:</b> las voces se reparten la actividad: si una es rápida, otra es más pausada.</li></ol>',
+ [{q:'Para que una textura a tres voces mantenga su independencia, conviene que…',opts:['Las voces no se detengan simultáneamente y tengan ritmos distintos','Todas se muevan en el mismo ritmo','Dupliquen siempre la melodía'],ans:0,why:'La continuidad y el contraste rítmico dan independencia.'},
+  {q:'Los cruces de voces en contrapunto…',opts:['Se usan con moderación y se evitan en cadencias','Están prohibidos siempre','Son obligatorios en las entradas'],ans:0,why:'Reducen la claridad de las líneas.'},
+  {q:'En cuatro voces, las quintas y octavas paralelas…',opts:['Siguen prohibidas en cualquiera de los seis pares de voces','Solo importan entre soprano y bajo','Se permiten en las voces interiores'],ans:0,why:'La prohibición afecta a todos los pares.'}]);
+/* ============ ETAPA 5 · Ejemplos musicales ============ */
+RV(4,'Ejemplo: canon a la octava',
+ '<p>Ejemplo ilustrativo: canon a dos voces a la 8.ª, con distancia de dos tiempos. La voz superior es el comes.</p>'
+ +cp(CAN,['dux','','comes','','','','','','',''],560,44)
+ +'<div class="row">'+vbtn('Escuchar el canon',CANV,.5)+'</div>'
+ +'<p class="lbl">Intervalos verticales desde la entrada del comes: 3.ª (La–Do), 8.ª (Sol–Sol), 13.ª (Fa–La), 10.ª (Mi–Sol), 10.ª (Re–Fa), 10.ª (Do–Mi). Ninguna 5.ª ni 8.ª paralela.</p>',
+ [{q:'En el ejemplo, la segunda voz entra después de…',opts:['Dos tiempos','Un tiempo','Cuatro tiempos'],ans:0,why:'Entra en la columna 3, dos tiempos tras la primera.'},
+  {q:'¿Qué intervalo forman las dos voces en el cuarto tiempo (Sol grave, Sol agudo)?',opts:['Octava','Quinta','Tercera'],ans:0,why:'Es el único tiempo en que ambas voces coinciden en la misma nota.'},
+  {q:'¿En cuál de las dos versiones la segunda voz entra con dos tiempos de retraso?',audio:[{l:'A',mode:'tl',s:slot([vn(MA,[1],0,0),vn(MA,[1],2,12)],10),u:.5},{l:'B',mode:'tl',s:slot([vn(MA,[1],0,0),vn(MA,[1],1,12)],9),u:.5}],opts:['A','B'],ans:0,why:'En A la segunda voz espera dos tiempos; en B, uno solo.'}]);
+RV(4,'Ejemplo: movimiento contrario, aumentación y retrógrado',
+ '<p>Ejemplo ilustrativo con el motivo <b>Do–Re–Mi–Do</b>:</p>'
+ +cp('C4 D4 E4 C4 C5 B4 A4 C5',['modelo','','','','contrario','','',''],440,50)
+ +'<div class="row">'+vbtn('Modelo y contrario',[vn('C4 D4 E4 C4',[1],0,0),vn('C5 B4 A4 C5',[1],4,0)],.45)+vbtn('Modelo y aumentación ×2',[vn('C4 D4 E4 C4',[1],0,0),vn('C5 D5 E5 C5',[2],0,0)],.45)+vbtn('Modelo y retrógrado',[vn('C4 D4 E4 C4',[1],0,0),vn('C4 E4 D4 C4',[1],4,0)],.45)+'</div>',
+ [{q:'El retrógrado de Do–Re–Mi–Do es…',opts:['Do–Mi–Re–Do','Do–Si–La–Do','Mi–Re–Do–Do'],ans:0,why:'Se leen las notas de atrás hacia delante.'},
+  {q:'En la <i>Ofrenda musical</i>, un «canon per augmentationem in contrario» combina…',opts:['Aumentación y movimiento contrario','Disminución y retrógrado','Solo la transposición'],ans:0,why:'La respuesta está invertida y con valores ampliados.'},
+  {q:'En el ejemplo, el contrario empieza en Do y…',opts:['Desciende por grados mientras el modelo ascendía','Asciende por grados','Salta una 5.ª'],ans:0,why:'La inversión diatónica convierte Do–Re–Mi en Do–Si–La.'}]);
+/* ============ ETAPA 6 · Análisis de obras ============ */
+RV(5,'Análisis: Variaciones Goldberg y Ofrenda musical',
+ '<p><b>Bach, <i>Variaciones Goldberg</i>, BWV 988 (publicadas en 1741).</b> Treinta variaciones sobre un aria con un bajo común. En cada tercera variación (3, 6, 9… 27) hay un <b>canon a dos voces</b> sobre el bajo, y el intervalo de imitación crece: unísono (var. 3), 2.ª (6), 3.ª (9), 4.ª (12), 5.ª (15)… hasta la 9.ª (27). Las variaciones 12 y 15 son cánones por <b>movimiento contrario</b>.</p>'
+ +'<p><b>Bach, <i>Ofrenda musical</i>, BWV 1079 (1747).</b> Compuesta sobre el <i>Thema regium</i> propuesto por Federico el Grande. Incluye ricercares a tres y a seis voces y varios cánones: <b>cancrizans</b> (canon cangrejo), <b>per augmentationem in contrario</b> y <b>per tonos</b> (modula un tono más agudo cada vez que concluye el ciclo).</p>',
+ [{q:'En las Variaciones Goldberg, los cánones se encuentran en…',opts:['Cada tercera variación','Solo en la última','Una variación de cada diez'],ans:0,why:'Variaciones 3, 6, 9… 27.'},
+  {q:'El tema de la <i>Ofrenda musical</i> fue propuesto por…',opts:['Federico el Grande','Telemann','Händel'],ans:0,why:'El «tema regio» procede del rey de Prusia.'},
+  {q:'El «canon per tonos» es aquel en que…',opts:['Cada vez que se repite el ciclo, el canon sube un tono','Se leen las notas al revés','Se duplican los valores'],ans:0,why:'La modulación progresiva da nombre al canon.'}]);
+RV(5,'Análisis: Pachelbel, Franck y el canon perpetuo',
+ '<p><b>Pachelbel, Canon en re.</b> Tres violines hacen un canon estricto al unísono (cada violín entra dos compases después del anterior) sobre un <b>bajo ostinato de ocho notas</b> que se repite toda la pieza. Las voces superiores van variando su ritmo en cada vuelta, y la armonía deriva del bajo.</p>'
+ +'<p><b>Franck, Sonata para violín y piano (1886).</b> El último movimiento (Allegretto poco mosso) es un <b>canon a la octava</b> entre el violín y la mano derecha del piano.</p>'
+ +'<p><b><i>Frère Jacques</i></b> es un canon perpetuo al unísono (<i>round</i>) que se canta a tres o cuatro voces.</p>',
+ [{q:'El Canon de Pachelbel se construye sobre…',opts:['Un bajo ostinato de ocho notas con tres violines en canon','Un bajo cromático','Un pedal de tónica'],ans:0,why:'El bajo se repite y sobre él se desarrolla el canon.'},
+  {q:'En el último movimiento de la Sonata de Franck, el canon se establece entre…',opts:['El violín y el piano, a la octava','El violonchelo y el violín','Dos violines'],ans:0,why:'Es un canon a la octava entre violín y piano.'},
+  {q:'<i>Frère Jacques</i> es un…',opts:['Canon perpetuo','Canon por aumentación','Canon cancrizans'],ans:0,why:'La melodía vuelve al comienzo y se imita al unísono.'}]);
+/* ============ ETAPA 7 · Escritura y composición ============ */
+ENG(6,'Escribe la imitación por movimiento contrario',
+ '<p>La imitación por <b>movimiento contrario</b> invierte la dirección de cada intervalo. El modelo está escrito en las columnas 1 a 4; escribe en las columnas 5 a 8 la respuesta por inversión diatónica, empezando en la misma nota.</p>',
+ {sig:0,cols:8,nohit:[0,1,2,3],given:[{c:0,s:5,a:0},{c:1,s:6,a:0},{c:2,s:7,a:0},{c:3,s:5,a:0}],
+  txt:'Modelo: Do–Re–Mi–Do (agudo). Escribe su inversión diatónica desde Do.',
+  why:'Los intervalos del modelo son +1, +1, −2 grados; la inversión los invierte: −1, −1, +2, y da Do–Si–La–Do.',
+  check:chk({4:{s:5,a:0},5:{s:4,a:0},6:{s:3,a:0},7:{s:5,a:0}},'Invierte cada paso del modelo: el que sube, baja, y al revés.')},
+ [[4,5,0],[5,4,0],[6,3,0],[7,5,0]]);
+ENG(6,'Escribe un contrapunto invertible a la octava',
+ '<p>Para que un contrapunto sea invertible a la octava, utiliza solo intervalos que sigan siendo consonantes al invertirse: <b>3.as, 6.as y 10.as</b> (y la 8.ª solo al principio y al final); evita la 5.ª justa.</p>',
+ {sig:0,cols:5,given:[{c:0,s:-2,a:0},{c:1,s:1,a:0},{c:2,s:0,a:0},{c:3,s:-1,a:0},{c:4,s:-2,a:0}],
+  txt:'Bajo dado: Do–Fa–Mi–Re–Do. Escribe encima la voz superior: 8.ª al comienzo y al final, 3.as o 6.as (o 10.as) en el medio; saltos máximos de 3.ª y al menos un movimiento contrario.',
+  why:'Do–Re–Do–Si–Do: 8.ª, 6.ª, 6.ª, 6.ª, 8.ª, sin 5.as y con movimiento contrario en la cadencia.',
+  check:function(ns){var cf=[-2,1,0,-1,-2],cls=[],bad=0,miss=0,i,con=false;
+   for(i=0;i<5;i++){var n=ns[i];if(!n){miss++;cls[i]='';continue;}var d=n.s-cf[i],okd=(i===0||i===4)?d===7:(d===2||d===5||d===9);
+    if(!okd||n.a!==0){cls[i]='bad';bad++;}else cls[i]='ok';
+    if(i>0&&ns[i-1]){var st=n.s-ns[i-1].s;if(Math.abs(st)>2){cls[i]='bad';bad++;}if(st*(cf[i]-cf[i-1])<0)con=true;}}
+   if(miss)return {ok:false,cls:cls,msg:'Faltan '+miss+' nota'+(miss>1?'s':'')+'.'};
+   if(bad)return {ok:false,cls:cls,msg:'Revisa las notas en rojo: 8.ª en los extremos, 3.as o 6.as (o 10.as) en el medio, y saltos de 2.ª o 3.ª como máximo.'};
+   if(!con)return {ok:false,cls:cls,msg:'Falta al menos un movimiento contrario entre las voces.'};
+   return {ok:true,cls:cls};}},
+ [[0,5,0],[1,6,0],[2,5,0],[3,4,0],[4,5,0]]);
+/* ============ ETAPA 8 · Aplicaciones prácticas ============ */
+RV(7,'Al piano: tocar un canon a dos manos',
+ '<p><b>Método de estudio:</b> 1) toca cada voz sola, con metrónomo; 2) marca el pulso común y los puntos de entrada del comes; 3) une las manos despacio en los compases de entrada, escuchando los intervalos verticales; 4) lleva la atención a la voz que imita, para que tenga el mismo fraseo y la misma articulación que el modelo; 5) varía el reparto de las voces entre las manos.</p>'
+ +'<div class="row">'+vbtn('Canon a dos tiempos',CANV,.5)+vbtn('Solo la voz aguda',[CANV[1]],.5)+'</div>',
+ [{q:'¿En cuál de las dos versiones la segunda voz está una octava más aguda?',audio:[{l:'A',mode:'tl',s:slot([vn(MA,[1],0,0),vn(MA,[1],2,0)],10),u:.5},{l:'B',mode:'tl',s:slot([vn(MA,[1],0,0),vn(MA,[1],2,12)],10),u:.5}],opts:['A','B'],ans:1,why:'En A la segunda voz canta el mismo registro (unísono); en B, una octava más aguda.'},
+  {q:'Para estudiar un canon a dos manos conviene…',opts:['Tocar cada voz sola y luego unirlas en los puntos de entrada','Tocar siempre a máxima velocidad','Estudiar solo la voz aguda'],ans:0,why:'Primero cada línea; después la coordinación.'},
+  {q:'Al tocar el comes, lo más importante es…',opts:['Que repita el fraseo y la articulación del modelo','Que suene más fuerte','Que cambie el ritmo'],ans:0,why:'La imitación debe oírse como tal.'}]);
+RV(7,'Evaluación final del tema','',
+ [{q:'En el contrapunto invertible a la duodécima, una 3.ª se convierte en una…',opts:['10.ª','6.ª','8.ª'],ans:0,why:'13 − 3 = 10.'},
+  {q:'El «canon per tonos» de la <i>Ofrenda musical</i> se caracteriza por…',opts:['Modular un tono más agudo en cada ciclo','Duplicar los valores','Leerse de atrás hacia delante'],ans:0,why:'Cada vuelta del canon sube un tono.'},
+  {q:'En un cuarteto a cuatro voces, el número de pares de voces entre los que vigilar quintas y octavas es…',opts:['6','4','2'],ans:0,why:'n(n−1)/2 = 6.'},
+  {q:'La imitación a la 5.ª superior de Do–Mi–Sol–Mi es…',opts:['Sol–Si–Re–Si','Fa–La–Do–La','Do–Mi–Sol–Mi'],ans:0,why:'Cada nota se transpone una 5.ª justa arriba.'},
+  {q:'En el contrapunto de la 1.ª especie (nota contra nota) cada nota de la voz que se añade se opone a…',opts:['Una nota del cantus firmus','Dos notas del cantus','Una pausa'],ans:0,why:'«Punctus contra punctum».'},
+  {q:'Si el modelo tiene valores desiguales, su retrógrado exige…',opts:['Invertir también el orden de las duraciones','Mantener el orden de los valores','Duplicar los valores'],ans:0,why:'Se invierte la sucesión completa: alturas y duraciones.'}]);
+
+window.AH_LESSON.TOPICS[43]=STEPS;
+})();
+(function(){'use strict';
+var A=window.AH,C=window.AH_C,el=A.el,quiz=C.quiz,match=C.match,mkKb=C.mkKb,kbBuild=C.kbBuild,entry=C.entry,expectCheck=C.expectCheck;
+var STEPS=[];
+function last(o){STEPS[STEPS.length-1].sol=o;}
+function S(st,ti,r,auto){STEPS.push({st:st,ti:ti,r:r,auto:!!auto});}
+function N(s){var m=/^([A-G])(#|b)?(\d)$/.exec(s),a=m[2]==='#'?1:m[2]==='b'?-1:0,n={l:m[1],a:a,o:+m[3]};return {s:A.stpOf(n),a:a,m:A.midOf(n),l:n.l,o:n.o};}
+function mids(list){return list.split(' ').map(function(x){return N(x).m;});}
+function pm(list){return mids(list).join(',');}
+function pc(cols){return cols.split(' ').map(function(c){return pm(c.replace(/,/g,' '));}).join(';');}
+function sbox(h){return '<div class="svgbox">'+h+'</div>';}
+function table(rows,heads){return '<div class="scroll"><table class="tbl"><tr>'+heads.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';}
+function stf(list,o){o=o||{};return A.staff({sig:o.sig||0,gap:o.gap||40,bar:true,notes:list.split(' ').map(function(x,i){var n=N(x);return {s:n.s,a:n.a,open:o.open!==false,stem:!!o.stem,lab:o.lab?o.lab[i]:undefined};}),art:o.art});}
+function cstf(cols,o){o=o||{};var ns=[],cs=cols.split(' ');cs.forEach(function(c,ci){c.split(',').forEach(function(x,k){var n=N(x);ns.push({c:ci,s:n.s,a:n.a,open:o.open!==false,lab:(k===0&&o.lab)?o.lab[ci]:undefined});});});return A.staff({sig:o.sig||0,gap:o.gap||52,notes:ns,cols:cs.length,bar:true,w:o.w});}
+function cmid(cols){return cols.split(' ').map(function(c){return c.split(',').map(function(x){return N(x).m;});});}
+function pb(label,kind,payload,dt){return '<button class="btn ghost sm" data-p="'+kind+'|'+(dt||'')+'|'+payload+'">▶ '+label+'</button>';}
+function wire(b){[].forEach.call(b.querySelectorAll('[data-rh]'),function(x){x.onclick=function(){if(window.AH_RH)window.AH_RH(x.getAttribute('data-rh'),b,x.dataset.ts?x.dataset.ts.split('/').map(Number):null);};});[].forEach.call(b.querySelectorAll('[data-p]'),function(x){x.onclick=function(){var p=x.getAttribute('data-p').split('|'),k=p[0],dt=p[1]?+p[1]:0,pl=p[2];
+ if(k==='tl'){A.tl(pl,dt||.5);return;}if(k==='art'){var q=pl.split(':');window.AH_PLAYNOTES(q[1].split(',').map(function(m){return {m:+m,f:q[0]};}),dt||.45);return;}if(k==='chord')A.chord(pl.split(',').map(Number),1.8);else if(k==='seq')A.seq(pl.split(',').map(Number),dt||.4);else if(k==='chords')A.chords(pl.split(';').map(function(c){return c.split(',').map(Number);}),dt>20?dt/1000:(dt||.9));};});}
+function RQ(st,ti,html,qs){var has=qs&&qs.length;S(st,ti,function(b,api){b.innerHTML=html+(has?'<div id="qq" style="margin-top:14px"></div>':'');wire(b);if(has)quiz(b.querySelector('#qq'),api,qs);},!has);}
+function KB(st,ti,intro,rounds){S(st,ti,function(b,api){b.innerHTML=intro||'';wire(b);kbBuild(b,api,rounds);});last({kb:rounds.map(function(r){return r.pcs;})});}
+function ENT(st,ti,intro,rounds){S(st,ti,function(b,api){b.innerHTML=intro||'';wire(b);entry(b,api,rounds);});last({ent:rounds.map(function(r){return r.ex||null;})});}
+function MT(st,ti,intro,head,cats,rows){S(st,ti,function(b,api){b.innerHTML=intro||'';wire(b);var w=el('<div style="margin-top:12px"></div>');b.appendChild(w);match(w,api,{head:head,cats:cats,rows:rows.map(function(x){return {l:x[0],ans:x[1]};})});});}
+function NE(st,ti,intro,rounds){var rr=rounds;ENT(st,ti,intro,rounds.map(function(r){var g=N(r.g),w=N(r.w),sig=r.sig||0;return {sig:sig,cols:2,nohit:[0],txt:r.txt,why:r.why,given:[{c:0,s:g.s,a:g.a}],check:function(ns){var n=ns[1];if(!n)return {ok:false,cls:[],msg:'Escribe una nota en la columna 2.'};var ok=n.s===w.s&&n.a===w.a;return {ok:ok,cls:['',ok?'ok':'bad'],msg:'Revisa el número (contando letras) y la calidad (contando semitonos).'};}};}));last({ne:rr.map(function(r){return {w:r.w,sig:r.sig||0};})});}
+function EXP(sig,list,txt,why,extra){var ns=list.split(' ').map(N);var o={sig:sig||0,cols:ns.length,txt:txt,why:why,check:expectCheck(ns.map(function(n){return {s:n.s,a:n.a};}))};o.ex={sig:sig||0,l:list};if(extra)for(var k in extra)o[k]=extra[k];return o;}
+/* acordes */
+var QI={M:[0,4,7],m:[0,3,7],d:[0,3,6],a:[0,4,8],M7:[0,4,7,11],m7:[0,3,7,10],D7:[0,4,7,10],h7:[0,3,6,10],d7:[0,3,6,9],mM7:[0,3,7,11]};
+var QS={M:'',m:'m',d:'°',a:'+',M7:'maj7',m7:'m7',D7:'7',h7:'m7♭5',d7:'°7',mM7:'m(maj7)'};
+function K(l,a,type,o,inv){return {l:l,a:a,t:type,o:o,i:inv||0};}
+function spell(k){var iv=QI[k.t],i0=A.LET.indexOf(k.l),base=A.PC[k.l]+k.a+12*(k.o+1),out=[];iv.forEach(function(x,j){var q=i0+2*j,li=q%7,oo=k.o+Math.floor(q/7);out.push({l:A.LET[li],a:base+x-(A.PC[A.LET[li]]+12*(oo+1)),o:oo});});
+ for(var r=0;r<k.i;r++){var f=out.shift();f.o+=1;out.push(f);}return out;}
+function chm(k){return spell(k).map(A.midOf);}
+function chs(specs,o){o=o||{};var ns=[];specs.forEach(function(k,ci){spell(k).forEach(function(n,j){ns.push({c:ci,s:A.stpOf(n),a:n.a,open:o.open!==false,lab:(j===0&&o.lab)?o.lab[ci]:undefined});});});return A.staff({sig:o.sig||0,gap:o.gap||56,notes:ns,cols:specs.length,bar:true,w:o.w});}
+function cif(k){return k.l+A.accS(k.a)+QS[k.t]+(k.i?'/'+(function(){var n=spell(k)[0];return n.l+A.accS(n.a);})():'');}
+function chp(specs,dt){return pb('Escuchar','chords',specs.map(function(k){return chm(k).join(',');}).join(';'),dt||1000);}
+function chb(k){return pb(cif(k),'chord',chm(k).join(','));}
+function ARP(sig,k,txt,why){var ns=spell(k).map(function(n){return {s:A.stpOf(n),a:n.a};});return {sig:sig||0,cols:ns.length,txt:txt,why:why,check:expectCheck(ns),ex:{sig:sig||0,l:spell(k).map(function(n){return n.l+(n.a===1?'#':n.a===-1?'b':'')+n.o;}).join(' ')}};}
+
+function tlp(label,s,u){return pb(label,'tl',s,u);}
+function cp(cols,lab,w,gap){return sbox(cstf(cols,{lab:lab,gap:gap||60,w:w}));}
+function cpb(cols,label,dt){return pb(label,'chords',pc(cols),dt||1100);}
+
+/* Tema 44 · El nacimiento y la estructura de la fuga */
+/* ---------- auxiliares propios ---------- */
+var VR=[];
+function vn(str,durs,t0,sh){var t=t0,out=[];str.split(' ').forEach(function(x,i){var d=durs[i%durs.length];out.push([N(x).m+(sh||0),t,d]);t+=d;});return out;}
+function vbtn(label,vs,u){VR.push({v:vs,u:u||.5});return '<button class="btn ghost sm" data-vi="'+(VR.length-1)+'">▶ '+label+'</button>';}
+function vplay(vs,u){var c=A.ac();if(!c)return;var t0=c.currentTime+.06;vs.forEach(function(v){v.forEach(function(e){A.tone(e[0],t0+e[1]*u,e[2]*u*.95,.22);});});}
+function wv(b){[].forEach.call(b.querySelectorAll('[data-vi]'),function(x){x.onclick=function(){var r=VR[+x.getAttribute('data-vi')];vplay(r.v,r.u);};});}
+function slot(vs,n){var t=[],i;for(i=0;i<n;i++){var ns=[];vs.forEach(function(v){v.forEach(function(e){if(e[1]===i)ns.push(e[0]);});});t.push((ns.length?ns.join('/'):'r')+':1');}return t.join(',');}
+function RV(st,ti,html,qs){var has=qs&&qs.length;S(st,ti,function(b,api){b.innerHTML=html+(has?'<div id="qq" style="margin-top:14px"></div>':'');wire(b);wv(b);if(has)quiz(b.querySelector('#qq'),api,qs);},!has);}
+function ENG(st,ti,intro,d,hits){S(st,ti,function(b,api){b.innerHTML=intro;wire(b);wv(b);entry(b,api,[d]);});last({hits:hits});}
+function chk(exp,msg){return function(ns){var cls=[],bad=0,miss=0;Object.keys(exp).forEach(function(c){var e=exp[c],n=ns[c];if(!n){miss++;cls[c]='';return;}if(n.s===e.s&&n.a===e.a)cls[c]='ok';else{cls[c]='bad';bad++;}});
+ if(miss)return {ok:false,cls:cls,msg:'Faltan '+miss+' nota'+(miss>1?'s':'')+'.'};if(bad)return {ok:false,cls:cls,msg:msg||'Las notas en rojo no son correctas.'};return {ok:true,cls:cls};};}
+var SU='G4 C5 D5 E5 D5 C5 B4 C5',AT='C5 G5 A5 B5 A5 G5 F#5 G5',AR='D5 G5 A5 B5 A5 G5 F#5 G5',CS='C4 E4 F4 D4 C4 E4 A4 B4',
+ EXPO='G4 C5 D5 E5 D5 C5 B4 C5 C4,C5 E4,G5 F4,A5 D4,B5 C4,A5 E4,G5 A4,F#5 B4,G5';
+var EXV=[vn(SU,[1],0,0).concat(vn(CS,[1],8,0)),vn(AT,[1],8,0)];
+/* ============ ETAPA 1 · Definición y fundamentos ============ */
+RV(0,'Antecedentes históricos y evolución de la fuga',
+ '<div class="def"><b>Fuga</b> (del latín <i>fuga</i>, «huida, persecución»): composición polifónica construida sobre un tema (sujeto) que entra sucesivamente en todas las voces, en las alturas de la tónica y de la dominante, y que se desarrolla con episodios y nuevas entradas. El término designó antes, simplemente, la imitación estricta (el canon).</div>'
+ +table([['s. XIV','Caccia italiana y canon medieval','Imitación estricta a dos voces («persecución»)'],['s. XV–XVI','Motete imitativo franco-flamenco (Josquin) y de Palestrina','Cada frase del texto tiene su motivo, imitado por todas las voces'],['s. XVI','Ricercare, fantasía y canzona instrumental (A. Gabrieli)','Polifonía imitativa para órgano, laúd o conjunto'],['s. XVII','Frescobaldi, Sweelinck, Froberger, Buxtehude, Pachelbel','El sujeto único con respuesta en la dominante; la fuga se vincula al preludio'],['s. XVIII','J. S. Bach: <i>El clave bien temperado</i> (Libro I, 1722; Libro II, hacia 1742) y <i>El arte de la fuga</i>','Culminación y sistematización de la fuga tonal'],['s. XIX–XX','Beethoven (<i>Gran fuga</i>, op. 133), Brahms, Reger, Hindemith, Shostakovich (op. 87)','La fuga se renueva dentro y fuera del tonalismo']],['Época','Autores y obras','Característica'])
+ ,
+ [{q:'El término «fuga» designó primero…',opts:['La imitación estricta, es decir, el canon','Una pieza de baile','Una cadencia'],ans:0,why:'Fuga = persecución; antes de designar la forma, nombró la imitación estricta.'},
+  {q:'El ricercare es…',opts:['Una forma instrumental polifónica imitativa, con gran auge en el s. XVI','Una danza barroca','Un género vocal romántico'],ans:0,why:'Es el antecedente instrumental directo de la fuga.'},
+  {q:'El primer libro de <i>El clave bien temperado</i> de Bach data de…',opts:['1722','1685','1801'],ans:0,why:'El Libro I se compuso en 1722; el II, hacia 1742.'}]);
+RV(0,'Fuga, canon y ricercare',
+ table([['Canon','Imitación estricta y continua de una melodía, a intervalo y distancia fijos','Toda la pieza usa el mismo material imitado'],['Ricercare (s. XVI–XVII)','Polifonía imitativa instrumental, grave y solemne, en secciones sucesivas, cada una con su propio sujeto','Respuesta casi siempre real; no hay plan tonal definido'],['Fuga','Polifonía sobre un sujeto (o dos) con entradas en tónica y dominante, respuesta real o tonal, contrasujeto, episodios y plan tonal','La imitación no es estricta; la forma alterna exposición, episodios y entradas']],['Género','Definición','Rasgo distintivo'])
+ +'<p class="lbl">La fuga hereda del ricercare el carácter imitativo y del canon el rigor, pero añade lo propio de la tonalidad: polaridad tónica–dominante, respuesta tonal y episodios modulantes.</p>',
+ [{q:'Una pieza polifónica de varias secciones sucesivas, cada una con su propio sujeto imitado, es más propia de…',opts:['Un ricercare','Una fuga tonal de Bach','Un canon perpetuo'],ans:0,why:'La sucesión de secciones con sujetos distintos es típica del ricercare.'},
+  {q:'La fuga se distingue del canon porque…',opts:['No imita estrictamente y alterna exposición, episodios y entradas','Solo tiene una voz','No usa tonalidad'],ans:0,why:'El canon es imitación estricta continua; la fuga es una forma con episodios y plan tonal.'},
+  {q:'En el ricercare, a diferencia de la fuga tonal…',opts:['No se organiza un plan tonal con modulaciones definidas','Siempre hay un contrasujeto fijo','Se usa respuesta tonal con mutación'],ans:0,why:'Es una polifonía modal, no una forma tonal desarrollada.'}]);
+RV(0,'Anatomía de una fuga',
+ '<table class="tbl"><tr><th>Elemento</th><th>Definición</th></tr><tr><td><b>Sujeto</b></td><td>El tema principal, presentado primero por una sola voz, sin acompañamiento</td></tr><tr><td><b>Respuesta</b></td><td>Entrada del sujeto en la dominante (real o tonal)</td></tr><tr><td><b>Contrasujeto</b></td><td>Línea que acompaña a la respuesta en la voz que acaba de exponer el sujeto; conserva su identidad en las entradas posteriores</td></tr><tr><td><b>Exposición</b></td><td>Sección inicial en que todas las voces entran, alternando sujeto (tónica) y respuesta (dominante)</td></tr><tr><td><b>Codetta</b></td><td>Breve pasaje de enlace entre dos entradas, sin sujeto completo</td></tr><tr><td><b>Episodio</b></td><td>Pasaje sin el sujeto íntegro, que modula y enlaza entradas posteriores con material derivado</td></tr><tr><td><b>Entradas medias</b></td><td>Presentaciones del sujeto en otras tonalidades, tras los episodios</td></tr><tr><td><b>Estrecho (<i>stretto</i>)</b></td><td>Entradas del sujeto superpuestas, antes de que la anterior haya terminado</td></tr><tr><td><b>Pedal</b></td><td>Nota sostenida (normalmente de dominante, hacia el final) sobre la que se mueven las demás voces</td></tr></table>'
+ +'<p>La fuga ofrece una estructura de ciclos: <b>exposición → episodios y entradas medias → retorno a la tónica</b>, con posible estrecho, pedal y coda finales.</p>',
+ [{q:'El pasaje de una fuga que no presenta el sujeto íntegro, sino que modula con material derivado, es…',opts:['Un episodio','La exposición','La respuesta'],ans:0,why:'El episodio enlaza las entradas del sujeto y modula.'},
+  {q:'La línea que acompaña a la respuesta en la voz que ya expuso el sujeto es…',opts:['El contrasujeto','La codetta','El pedal'],ans:0,why:'Es el material que se conserva como contrapunto estable.'},
+  {q:'Las entradas del sujeto superpuestas, antes de que acabe la anterior, forman…',opts:['Un estrecho','Una exposición','Un pedal'],ans:0,why:'Estrecho = <i>stretto</i>.'}]);
+/* ============ ETAPA 2 · Clasificación y características ============ */
+MT(1,'Respuesta real o respuesta tonal',
+ '<div class="def"><b>Respuesta real:</b> transposición exacta del sujeto a la dominante. <b>Respuesta tonal:</b> transposición con alguna nota modificada (mutación) para mantener el eje tónica–dominante. Clasifica cada caso (sujeto y respuesta en Do mayor / Sol mayor).</div>','¿Qué tipo de respuesta es?',['Real','Tonal'],
+ [['Sujeto Do–Re–Mi–Fa, respuesta Sol–La–Si–Do (transposición exacta)',0],['Sujeto Sol–Do–Re–Mi, respuesta Do–Sol–La–Si (la dominante inicial se responde con la tónica)',1],['Sujeto Do–Sol–Do, respuesta Sol–Do–Sol (la 5.ª pasa a 4.ª)',1],['Sujeto Do–Re–Mi–Re–Do, respuesta Sol–La–Si–La–Sol',0],['Sujeto Do–Mi–Re–Fa–Mi, respuesta Sol–Si–La–Do–Si',0],['Sujeto Sol–Do–Sol, respuesta Do–Sol–Do',1]]);
+RV(1,'Tipos de fuga y de sujeto',
+ table([['Por el número de voces','De dos a cinco voces (en <i>El clave bien temperado</i>: la fuga en mi menor del Libro I es a dos voces y la de si♭ menor a cinco)'],['Por el número de sujetos','Simple (un solo sujeto), doble (dos sujetos) o triple (tres)'],['Por el tipo de respuesta','Real o tonal'],['Por el sujeto','Sujeto no modulante o modulante (termina en la dominante); sujeto corto o largo'],['Por el grado de rigor','Fuga «de escuela» (muy regular) o fuga libre'],['Pasaje fugado','<i>Fugato</i>: sección fugada dentro de una obra que no es una fuga']],['Criterio','Clases'])
+ +'<p>El sujeto de una buena fuga suele tener entre 1 y 4 compases, una <b>cabeza</b> (inicio característico) y un perfil rítmico definido; y debe afirmar con claridad su tonalidad.</p>',
+ [{q:'Una fuga con dos sujetos expuestos se llama…',opts:['Fuga doble','Fuga simple','Fugato'],ans:0,why:'La cantidad de sujetos distingue fuga simple, doble y triple.'},
+  {q:'Un fugato es…',opts:['Un pasaje fugado dentro de una obra que no es una fuga','Una fuga a una sola voz','Un tipo de canon'],ans:0,why:'Es una sección con imitación al estilo de la exposición.'},
+  {q:'Las fugas de <i>El clave bien temperado</i> tienen…',opts:['Entre dos y cinco voces','Siempre cuatro voces','Siempre tres voces'],ans:0,why:'Hay fugas a dos (mi menor, Libro I) y a cinco voces (si♭ menor, Libro I).'}]);
+MT(1,'Elementos de la exposición',
+ '<p>Clasifica cada descripción según el elemento de la exposición al que se refiere.</p>','¿De qué elemento se trata?',['Sujeto','Respuesta','Contrasujeto','Codetta'],
+ [['Tema presentado en la tónica por la primera voz, sola',0],['Entrada del tema en la dominante, real o tonal',1],['Línea que acompaña a la respuesta en la voz que ya expuso el tema',2],['Breve pasaje de enlace sin el tema completo',3],['Debe poder intercambiar su posición con el sujeto o la respuesta',2],['Su inicio, o cabeza, identifica el tema',0]]);
+/* ============ ETAPA 3 · Construcción y procedimientos ============ */
+NE(2,'Respuesta real: transposición a la 5.ª superior','<p>La <b>respuesta real</b> transporta cada nota del sujeto una 5.ª justa más aguda. Escribe la transposición de cada nota del sujeto (en Do mayor). Fíjate en las alteraciones que aparecen al transportar a Sol mayor.</p>',[
+ {g:'G4',w:'D5',txt:'Sol del sujeto → una 5.ª justa arriba:',why:'Sol–Re es una 5.ª justa.'},
+ {g:'F4',w:'C5',txt:'Fa del sujeto → una 5.ª justa arriba:',why:'Fa–Do es una 5.ª justa.'},
+ {g:'B4',w:'F#5',txt:'Si del sujeto → una 5.ª justa arriba:',why:'Si–Fa♯: el Fa♯ es la sensible de Sol, la tonalidad de la respuesta.'},
+ {g:'E4',w:'B4',txt:'Mi del sujeto → una 5.ª justa arriba:',why:'Mi–Si es una 5.ª justa.'},
+ {g:'A4',w:'E5',txt:'La del sujeto → una 5.ª justa arriba:',why:'La–Mi es una 5.ª justa.'}]);
+RV(2,'La exposición paso a paso',
+ table([['1.ª entrada','Voz A','Sujeto','Tónica'],['2.ª entrada','Voz B','Respuesta','Dominante'],['—','Voz A','Contrasujeto (acompaña a la respuesta)','—'],['3.ª entrada','Voz C','Sujeto','Tónica'],['—','Voz A, B','Contrasujeto y libre','—'],['4.ª entrada','Voz D','Respuesta','Dominante']],['Paso','Voz','Material','Tonalidad'])
+ +'<p>Entre entradas puede aparecer una <b>codetta</b>. La exposición acaba cuando todas las voces han entrado; la última entrada suele estar en la dominante y el episodio siguiente vuelve a la tónica.</p>',
+ [{q:'En una exposición a cuatro voces, tras sujeto (tónica) y respuesta (dominante), la tercera entrada es…',opts:['El sujeto, en la tónica','La respuesta, en la dominante','Un episodio'],ans:0,why:'Alterna sujeto y respuesta.'},
+  {q:'Mientras entra la respuesta, la voz que expuso el sujeto…',opts:['Continúa con el contrasujeto','Calla','Repite el sujeto'],ans:0,why:'El contrasujeto aparece como acompañamiento de la respuesta.'},
+  {q:'Un pasaje breve, sin sujeto completo, que enlaza dos entradas se llama…',opts:['Codetta','Contrasujeto','Pedal'],ans:0,why:'La codetta es el enlace entre entradas.'},
+  {q:'La exposición se da por concluida cuando…',opts:['Todas las voces han presentado el sujeto o la respuesta','Se alcanza la tónica','Aparece un estrecho'],ans:0,why:'Cada voz entra una vez con el tema.'}]);
+MT(2,'Plan tonal de una fuga en Do mayor',
+ '<p>En una fuga en Do mayor, el plan tonal habitual combina la tónica, la dominante y tonalidades próximas (relativos, subdominante). Asigna cada pasaje a su tonalidad.</p>','¿En qué tonalidad se encuentra?',['Do mayor','Sol mayor','la menor','Fa mayor','re menor'],
+ [['Las entradas del sujeto en la exposición',0],['Las entradas de la respuesta en la exposición',1],['Primera entrada media, en el relativo menor',2],['Entrada del sujeto en la subdominante, antes de volver a la tónica',3],['Entrada en el relativo menor de la subdominante',4],['Última entrada, con la cadencia final',0]]);
+/* ============ ETAPA 4 · Reglas y excepciones ============ */
+RV(3,'Reglas de la respuesta tonal',
+ '<ol><li><b>Eje tónica–dominante:</b> en la <b>cabeza</b> del sujeto, la dominante se responde con la tónica (5 → 1) y la tónica, con la dominante (1 → 5). El resto del sujeto se transporta de forma real, una 5.ª más aguda.</li><li><b>Sujeto que empieza en la dominante:</b> la respuesta empieza en la tónica (p. ej., Sol–Do–Re–Mi → Do–Sol–La–Si).</li><li><b>Salto tónica–dominante al comienzo:</b> si el sujeto salta de 1 a 5, la respuesta salta de 5 a 1; el intervalo de 5.ª se transforma en una 4.ª (Do–Sol → Sol–Do).</li><li><b>Sujeto modulante:</b> si el sujeto modula a la dominante, la respuesta debe volver a modular a la tónica para terminar en el tono principal.</li><li><b>Respuesta real:</b> se usa cuando el sujeto no insiste en la dominante ni modula, y su transposición exacta no abandona la tonalidad.</li></ol>'
+ +'<p><b>Razón de la mutación:</b> una transposición exacta de un sujeto que subraya la dominante llevaría el comienzo de la respuesta hacia la dominante de la dominante (Re en Do mayor), alejando la música del eje tónica–dominante. La respuesta tonal mantiene la polaridad entre los dos sonidos principales de la tonalidad.</p>',
+ [{q:'En Do mayor, el sujeto Sol–Do–Re–Mi (5–1–2–3) tiene como respuesta tonal…',opts:['Do–Sol–La–Si','Re–Sol–La–Si','Sol–Do–Re–Mi'],ans:0,why:'La dominante inicial se responde con la tónica y el resto se transporta una 5.ª arriba.'},
+  {q:'La razón principal de la mutación es…',opts:['Mantener el eje tónica–dominante, sin tender hacia la dominante de la dominante','Evitar las notas largas','Facilitar la lectura'],ans:0,why:'Un transporte exacto llevaría la respuesta hacia el Re (V de V).'},
+  {q:'Un sujeto que modula a la dominante exige una respuesta que…',opts:['Module de nuevo a la tónica','Se detenga en la dominante','Cambie de voz'],ans:0,why:'La respuesta debe terminar en el tono principal.'},
+  {q:'La respuesta real se emplea cuando…',opts:['El sujeto no destaca la dominante ni modula y su transposición exacta no abandona la tonalidad','Siempre que el sujeto sea corto','Cuando hay más de cuatro voces'],ans:0,why:'En ese caso no hay motivo para la mutación.'}]);
+RV(3,'Reglas del contrasujeto y de la exposición',
+ '<ol><li><b>Invertible:</b> el contrasujeto debe poder sonar por encima o por debajo del sujeto y de la respuesta; se evitan las 5.as justas como intervalo principal y las 3.as y 6.as paralelas excesivas.</li><li><b>Contraste:</b> ritmo y dirección distintos de los del sujeto, para que ambas líneas sean reconocibles.</li><li><b>Consonancia:</b> forma consonancias con el sujeto en los tiempos fuertes; las disonancias son de paso o bordadura.</li><li><b>Entradas:</b> el sujeto entra en la tónica y la respuesta en la dominante; la exposición no desarrolla otras tonalidades.</li><li><b>Voces:</b> la entrada de cada voz debe quedar clara: las demás voces dejan paso a la nueva entrada y no la enmascaran.</li></ol>',
+ [{q:'Para que el contrasujeto sea invertible, conviene…',opts:['Evitar la 5.ª justa como intervalo principal y las 3.as/6.as paralelas excesivas','Usar siempre 5.as justas','Repetir el ritmo del sujeto'],ans:0,why:'La 5.ª se convierte en 4.ª; los paralelismos se vuelven prohibidos al invertir.'},
+  {q:'El contrasujeto contrasta con el sujeto sobre todo en…',opts:['Ritmo y dirección','Tonalidad','Compás'],ans:0,why:'Así cada línea conserva su identidad.'},
+  {q:'En la exposición, las tonalidades de las entradas son…',opts:['La tónica (sujeto) y la dominante (respuesta)','Cualquier tonalidad','Siempre la subdominante'],ans:0,why:'El plan de la exposición se limita al eje tónica–dominante.'}]);
+RV(3,'Excepciones y variantes',
+ '<ul><li><b>Orden de las voces:</b> las voces pueden entrar en cualquier orden (por ejemplo, contralto, soprano, bajo, tenor); lo regular es alternar sujeto y respuesta.</li><li><b>Contrasujetos varios:</b> algunas fugas cambian de contrasujeto en cada entrada, o no tienen contrasujeto fijo.</li><li><b>Contraexposición:</b> una segunda exposición con orden distinto de voces.</li><li><b>Exposición incompleta o con entradas fuera de lugar:</b> permitidas si el compositor aclara cuál es el sujeto.</li><li><b>Sujeto modulante:</b> admite respuesta ajustada para volver a la tónica.</li></ul>',
+ [{q:'En una exposición a cuatro voces, ¿es obligatorio un orden fijo de voces?',opts:['No: lo regular es alternar sujeto y respuesta, en cualquier orden de voces','Sí: siempre soprano, contralto, tenor, bajo','Sí: siempre del bajo al soprano'],ans:0,why:'Se mantiene la alternancia, no el orden de tesituras.'},
+  {q:'Una contraexposición es…',opts:['Una segunda exposición, con el orden de las voces cambiado','Un episodio en estrecho','Una cadencia final'],ans:0,why:'Presenta de nuevo el sujeto y la respuesta, alterando el orden.'},
+  {q:'Algunas fugas no tienen contrasujeto fijo. Esto significa que…',opts:['El acompañamiento de la respuesta varía en cada entrada','No hay respuesta','No hay tonalidad'],ans:0,why:'Es una variante que se encuentra en la práctica.'}]);
+/* ============ ETAPA 5 · Ejemplos musicales ============ */
+RV(4,'Ejemplo: sujeto, respuesta tonal y respuesta real',
+ '<p>Ejemplo ilustrativo, en Do mayor. El sujeto empieza en la dominante (Sol); su respuesta tonal comienza en la tónica (Do); la real comenzaría en Re.</p>'
+ +cp(SU,['sujeto','','','','','','',''],360,40)+cp(AT,['resp. tonal','','','','','','',''],360,40)+cp(AR,['resp. real','','','','','','',''],360,40)
+ +'<div class="row">'+pb('Sujeto','seq',pm(SU),.4)+pb('Respuesta tonal','seq',pm(AT),.4)+pb('Respuesta real','seq',pm(AR),.4)+'</div>',
+ [{q:'La respuesta tonal difiere de la real en…',opts:['Su primera nota: Do en lugar de Re','La última nota','El ritmo'],ans:0,why:'La dominante inicial del sujeto se responde con la tónica.'},
+  {q:'El Fa♯ de la respuesta (la sensible de Sol) se debe a que…',opts:['La respuesta transporta el sujeto a la dominante','Hay un error de escritura','Es la tónica'],ans:0,why:'Si–Fa♯ es la transposición de la sensible a la nueva tonalidad.'},
+  {q:'¿En cuál de las dos versiones la respuesta empieza en la tónica (Do)?',audio:[{l:'A',mode:'tl',s:slot([vn(SU,[1],0,0),vn(AR,[1],8,0)],16),u:.4},{l:'B',mode:'tl',s:slot([vn(SU,[1],0,0),vn(AT,[1],8,0)],16),u:.4}],opts:['A','B'],ans:1,why:'En B, la respuesta empieza en Do (tonal); en A, en Re (real).'}]);
+RV(4,'Ejemplo: exposición con contrasujeto',
+ '<p>Ejemplo ilustrativo: los ocho primeros tiempos son el sujeto, en una voz. En los ocho siguientes, entra la respuesta en la voz aguda y la primera voz continúa con el contrasujeto.</p>'
+ +cp(EXPO,['sujeto','','','','','','','','respuesta','','','','','','',''],720,42)
+ +'<div class="row">'+vbtn('Escuchar la exposición',EXV,.4)+'</div>'
+ +'<p class="lbl">La respuesta termina en Sol (dominante); el contrasujeto concluye en Si, sensible de la nueva tonalidad. Para el contrasujeto se ha usado el mismo ritmo en este ejemplo; en la práctica suele contrastar.</p>',
+ [{q:'En la segunda mitad del ejemplo, la voz grave interpreta…',opts:['El contrasujeto','El sujeto','Un pedal de tónica'],ans:0,why:'Acompaña a la respuesta en la voz que presentó el sujeto.'},
+  {q:'El primer intervalo entre las dos voces al entrar la respuesta (Do–Do) es…',opts:['Una 8.ª','Una 5.ª','Una 3.ª'],ans:0,why:'Do4 y Do5 distan una octava.'},
+  {q:'La exposición de este ejemplo termina en…',opts:['La dominante (Sol)','La tónica','La subdominante'],ans:0,why:'La última entrada es la respuesta, en la dominante.'}]);
+/* ============ ETAPA 6 · Análisis de obras ============ */
+RV(5,'Análisis: método para estudiar una fuga',
+ '<ol><li><b>Sujeto:</b> localízalo, mide su longitud, su cabeza, su perfil melódico y su ritmo; ¿modula?</li><li><b>Respuesta:</b> ¿real o tonal? ¿qué nota cambia?</li><li><b>Contrasujeto:</b> ¿hay? ¿es fijo? ¿es invertible?</li><li><b>Exposición:</b> orden de las voces; codettas.</li><li><b>Episodios:</b> material derivado; modulaciones y secuencias.</li><li><b>Entradas medias:</b> tonalidades.</li><li><b>Estrechos, pedal, coda.</b></li></ol>'
+ +'<p>Ejemplo ilustrativo: plan de una fuga a tres voces en Do mayor.</p>'
+ +table([['Exposición','cc. 1–9','Sujeto (C) · Respuesta (G) · Sujeto (C)'],['Episodio 1','cc. 9–11','Secuencia; modula a la menor'],['Entrada media','cc. 11–14','Sujeto en la menor'],['Episodio 2','cc. 14–16','Secuencia; modula a fa'],['Entrada media','cc. 16–19','Sujeto en fa mayor'],['Estrecho y pedal de dominante','cc. 19–23','Entradas superpuestas sobre Sol'],['Reexposición y coda','cc. 23–27','Sujeto en do; cadencia final']],['Sección','Compases','Contenido'])
+ ,
+ [{q:'En el plan ilustrativo, la primera entrada media está en…',opts:['la menor','Fa mayor','Re menor'],ans:0,why:'Es el relativo menor de la tónica.'},
+  {q:'¿Qué sección precede a la reexposición del sujeto en la tónica?',opts:['Estrecho y pedal de dominante','Episodio 1','Exposición'],ans:0,why:'El pedal de dominante prepara el retorno a Do.'},
+  {q:'El episodio 2 modula hacia…',opts:['Fa mayor (subdominante)','Sol mayor','Re mayor'],ans:0,why:'La entrada media siguiente está en Fa mayor.'}]);
+RV(5,'Análisis: organización tonal en El clave bien temperado',
+ '<p><b>J. S. Bach, <i>El clave bien temperado</i>.</b> Dos libros (Libro I, 1722; Libro II, hacia 1742), cada uno con <b>24 preludios y fugas</b>, una pareja en cada una de las 24 tonalidades mayores y menores, ordenadas cromáticamente (do, do menor, do♯, do♯ menor, re…). La primera fuga del Libro I, <b>BWV 846</b>, está en Do mayor y es a cuatro voces. Entre las fugas del Libro I hay una a dos voces (mi menor, BWV 855) y una a cinco (si♭ menor, BWV 867).</p>'
+ +'<p><b>Plan tonal típico:</b> la exposición establece la tónica y la dominante; los episodios modulan a tonalidades próximas (relativo, dominante, subdominante y los relativos de estos); las entradas finales vuelven a la tónica, a menudo con estrecho y pedal.</p>',
+ [{q:'BWV 846 es…',opts:['La fuga nº 1 del Libro I de El clave bien temperado, en Do mayor y a cuatro voces','Una fuga de La ofrenda musical','Una fuga para órgano en re menor'],ans:0,why:'Es la primera fuga del primer libro.'},
+  {q:'El clave bien temperado recorre…',opts:['Las 24 tonalidades mayores y menores','Solo las tonalidades con bemoles','Las siete tonalidades diatónicas'],ans:0,why:'Cada libro tiene un preludio y una fuga en cada una.'},
+  {q:'Las tonalidades de las entradas medias de una fuga suelen ser…',opts:['Cercanas a la principal (relativo, dominante, subdominante)','Las más alejadas posibles','Siempre la tónica'],ans:0,why:'Así se mantiene la coherencia tonal.'}]);
+/* ============ ETAPA 7 · Escritura y composición ============ */
+ENG(6,'Escribe la respuesta tonal',
+ '<p>El sujeto (columnas 1 a 4, agudo) empieza en la dominante: Sol–Do–Re–Mi. Escribe su <b>respuesta tonal</b> en las columnas 5 a 8: la dominante inicial se responde con la tónica y el resto se transporta una 5.ª arriba.</p>',
+ {sig:0,cols:8,nohit:[0,1,2,3],given:[{c:0,s:2,a:0},{c:1,s:5,a:0},{c:2,s:6,a:0},{c:3,s:7,a:0}],
+  txt:'Sujeto: Sol–Do–Re–Mi. Escribe la respuesta tonal.',
+  why:'Sol–Do–Re–Mi → Do–Sol–La–Si: la 4.ª ascendente inicial se transforma en 5.ª, y el resto de notas se transporta una 5.ª arriba.',
+  check:function(ns){var r=chk({4:{s:5,a:0},5:{s:9,a:0},6:{s:10,a:0},7:{s:11,a:0}})(ns);if(!r.ok&&ns[4]&&ns[4].s===6)r.msg='Eso sería la respuesta real (Re–Sol–La–Si). En la tonal, la dominante inicial del sujeto se responde con la tónica.';else if(!r.ok&&!r.msg)r.msg='Revisa las notas.';return r;}},
+ [[4,5,0],[5,9,0],[6,10,0],[7,11,0]]);
+ENG(6,'Escribe un contrasujeto',
+ '<p>La respuesta (voz aguda) ya está escrita: Do–Sol–La–Si. Escribe debajo el contrasujeto en las cuatro columnas. Reglas: intervalos de 3.ª, 6.ª, 8.ª o 10.ª (se evita la 5.ª justa para que sea invertible), saltos de 4.ª como máximo y al menos un movimiento contrario.</p>',
+ {sig:0,cols:4,given:[{c:0,s:5,a:0},{c:1,s:9,a:0},{c:2,s:10,a:0},{c:3,s:11,a:0}],
+  txt:'Respuesta dada: Do5–Sol5–La5–Si5. Escribe el contrasujeto por debajo.',
+  why:'La4–Sol4–Fa4–Sol4 forma 3.ª, 8.ª, 10.ª y 10.ª con la respuesta, tiene movimiento contrario en el comienzo y evita la 5.ª.',
+  check:function(ns){var R=[5,9,10,11],cls=[],bad=0,miss=0,con=false,i;
+   for(i=0;i<4;i++){var n=ns[i];if(!n){miss++;cls[i]='';continue;}var d=R[i]-n.s,okd=(d===2||d===5||d===7||d===9);
+    if(!okd||n.a!==0){cls[i]='bad';bad++;}else cls[i]='ok';
+    if(i>0&&ns[i-1]){var st=n.s-ns[i-1].s;if(Math.abs(st)>3){cls[i]='bad';bad++;}if(st*(R[i]-R[i-1])<0)con=true;if(d===7&&R[i-1]-ns[i-1].s===7){cls[i]='bad';bad++;}}}
+   if(miss)return {ok:false,cls:cls,msg:'Faltan '+miss+' nota'+(miss>1?'s':'')+'.'};
+   if(bad)return {ok:false,cls:cls,msg:'Revisa las notas en rojo: solo 3.as, 6.as, 8.as o 10.as con la respuesta (sin 5.as), saltos de 4.ª como máximo y sin 8.as paralelas.'};
+   if(!con)return {ok:false,cls:cls,msg:'Falta al menos un movimiento contrario con la respuesta.'};
+   return {ok:true,cls:cls};}},
+ [[0,3,0],[1,2,0],[2,1,0],[3,2,0]]);
+/* ============ ETAPA 8 · Aplicaciones prácticas ============ */
+RV(7,'Escucha y reconoce las entradas',
+ '<p>Ejemplo ilustrativo: dos posibles inicios de una fuga. Distingue el que presenta sujeto y respuesta del que repite el sujeto en la tónica.</p>'
+ +'<div class="row">'+vbtn('Sujeto y respuesta tonal',[vn(SU,[1],0,0),vn(AT,[1],8,0)],.4)+vbtn('Sujeto y sujeto (tónica)',[vn(SU,[1],0,0),vn(SU,[1],8,12)],.4)+'</div>'
+ +'<p class="lbl"><b>Al piano:</b> estudia las voces por separado, con articulación propia para cada una; destaca cada entrada del sujeto con un toque ligeramente más cantabile; mantén el pulso en los episodios; y evita el pedal si mezcla las voces.</p>',
+ [{q:'¿Cuál de las dos versiones presenta sujeto y respuesta tonal?',audio:[{l:'A',mode:'tl',s:slot([vn(SU,[1],0,0),vn(SU,[1],8,12)],16),u:.4},{l:'B',mode:'tl',s:slot([vn(SU,[1],0,0),vn(AT,[1],8,0)],16),u:.4}],opts:['A','B'],ans:1,why:'En B la segunda entrada sube a la dominante (respuesta), con el Fa♯ característico; en A el sujeto se repite una octava arriba.'},
+  {q:'Al tocar una fuga, la entrada del sujeto en una voz debe…',opts:['Destacarse ligeramente respecto a las demás voces','Tocarse siempre fuerte','Tocarse siempre ligada'],ans:0,why:'La entrada es el hecho estructural más importante.'},
+  {q:'Para que no se mezclen las voces al piano, conviene…',opts:['Limitar el pedal y articular cada voz','Usar el pedal sostenido todo el tiempo','Tocar a máxima velocidad'],ans:0,why:'La claridad polifónica depende de la articulación.'}]);
+RV(7,'Evaluación final del tema','',
+ [{q:'El sujeto Sol–Do–Sol (5–1–5) en Do mayor tiene como respuesta tonal…',opts:['Do–Sol–Do','Re–Sol–Re','Sol–Do–Sol'],ans:0,why:'La dominante se responde con la tónica, y la tónica con la dominante.'},
+  {q:'Un episodio se caracteriza por…',opts:['No presentar el sujeto íntegro, y modular o enlazar con material derivado','Contener todas las voces con el sujeto','Terminar la fuga'],ans:0,why:'Es el pasaje que separa las entradas del sujeto.'},
+  {q:'La diferencia esencial entre fuga y canon es que la fuga…',opts:['No imita estrictamente y alterna exposición, episodios y entradas en un plan tonal','Es siempre a dos voces','Usa un solo intervalo de imitación'],ans:0,why:'El canon repite estrictamente el mismo material; la fuga lo desarrolla.'},
+  {q:'Que un contrasujeto sea invertible significa que…',opts:['Puede intercambiar su posición con el sujeto o la respuesta sin violar las reglas','Se toca al revés','Solo funciona en la voz grave'],ans:0,why:'Es contrapunto doble.'},
+  {q:'¿Cuántos preludios y fugas contiene cada libro de <i>El clave bien temperado</i>?',opts:['24','12','48'],ans:0,why:'Una pareja en cada una de las 24 tonalidades.'},
+  {q:'El estrecho (<i>stretto</i>) es…',opts:['La entrada del sujeto antes de que haya terminado la anterior','Un pasaje sin sujeto','La nota pedal final'],ans:0,why:'Las entradas se superponen para intensificar la tensión.'}]);
+
+window.AH_LESSON.TOPICS[44]=STEPS;
+})();
 
 (function(){
 'use strict';
-var A=window.AH,L=window.AH_LESSON,el=A.el,KEY='compas_armonia_v3',STEPS=[],T={},TID=1;
+var A=window.AH,L=window.AH_LESSON,el=A.el,KEY='compas_armonia_v4',STEPS=[],T={},TID=1;
 var app=document.getElementById('app');
 function load(){try{var v=JSON.parse(localStorage.getItem(KEY));if(v)return v;
+ var o3=JSON.parse(localStorage.getItem('compas_armonia_v3'));
+ if(o3){var n3={};Object.keys(o3).forEach(function(k){var d=o3[k]&&o3[k].done||{},c=Object.keys(d).length,m={},j;if(+k<=44&&c>0){var q=c>=20?12:Math.min(11,Math.round(c*12/20));for(j=0;j<q;j++)m[j]=1;n3[k]={done:m,sc:{}};}else n3[k]=o3[k];});return n3;}
  var o=JSON.parse(localStorage.getItem('compas_armonia_v2'))||{},n={};
  Object.keys(o).forEach(function(k){var d=o[k]&&o[k].done||{},c=Object.keys(d).length,m={};if(c>=24)for(var i=0;i<20;i++)m[i]=1;else for(var j=0;j<Math.min(c,19);j++)m[j]=1;n[k]={done:m,sc:{}};});
  return n;}catch(e){return {};}}
@@ -6786,6 +7177,24 @@ var DROP={
 Object.keys(DROP).forEach(function(t){L.TOPICS[t]=L.TOPICS[t].filter(function(s){return DROP[t].indexOf(s.ti)<0;});});
 var DROP2={"1": ["Escucha el tirón", "Tonalidades mayores y menores", "Los acordes de la tonalidad", "Para Elisa (la menor)"], "2": ["De la escala a la tonalidad", "Oído: escalas simétricas", "Escribe la escala cromática", "Escalas simétricas"], "3": ["Origen de los nombres", "Los siete modos desde Do", "Escribe modos con alteraciones", "Misma tónica, distinto color"], "4": ["Explora los intervalos", "Construye acordes", "Las reglas cambian con la época", "Escribe intervalos sobre una nota"], "5": ["Clasifica por calidad", "Consonantes y disonantes en la tonalidad", "Intervalos en el teclado", "Oído: melódicos"], "6": ["Clasifica los compases", "Cómo leer la cifra del compás", "Oído: ¿hay síncopa?", "Análisis: marcha y vals"], "7": ["Cifrado de las inversiones", "Oído: inversión", "Análisis: una progresión famosa", "Compón una primera inversión"], "8": ["Clasifica por las notas", "Escribe la séptima", "Oído: semidisminuido o disminuido", "Cifra el acorde"], "9": ["Clasifica por el cifrado", "Cifra las inversiones", "Cifrado tonal", "Oído: 6/5 o 4/3"], "10": ["Clasifica las cadencias", "Escribe V7 en arpegio", "Cifra la progresión", "Resolución regular e irregular"], "11": ["Aplicación: interpretar la tensión", "Cifra el enlace", "Inversiones del V7", "Escribe V7 en arpegio"], "12": ["Clasifica los elementos", "Aplicación: respirar al tocar", "Oído: dos cadencias", "Escribe motivos conocidos"], "13": ["Signos y nombres", "Lee las articulaciones", "Aplicación: tocar legato en el piano", "Oído: ¿dónde está el acento?"], "14": ["Clasifica los 6/4", "Cifra la cadencia", "Aplicación: acompañar con el 6/4", "Oído: con y sin 6/4"], "15": ["Función de cada acorde", "Cifra la progresión", "Aplicación: armonizar con vi y IV6", "Oído: ¿cuál es I–vi–IV–V?"], "16": ["Clasifica los acordes de séptima", "Cifra la cadena", "Aplicación: acompañamiento con II–V–I", "Oído: dos cadencias"], "17": ["Une la dominante con su destino", "Cifra la progresión", "Aplicación: enriquecer una progresión", "Oído: la sensible secundaria"], "18": ["Función de cada acorde", "Cifra los acordes", "Aplicación: armonizar la escala", "Oído: iii–vi"], "19": ["¿Sube o baja?", "Identifica el patrón", "Aplicación: practicar secuencias en el piano", "Oído: reconoce la repetición"], "20": ["Clasifica la nota ajena", "Identifica la nota ajena", "Aplicación: elegir el acorde que armoniza", "Oído: con y sin bordadura"], "21": ["Asocia cada ornamento con su definición", "Realiza mordentes y grupettos", "Oído: apoyatura larga o acciaccatura", "Ornamentar con criterio al piano"], "22": ["Clasifica cada fenómeno", "Compón una suspensión", "Oído: pedal de dominante", "Al piano: escuchar y ejecutar"], "23": ["Asigna cada acorde a su tonalidad", "Compón un vii°7", "Oído: ¿resuelve a mayor o a menor?", "Al piano: escuchar la sensible"], "24": ["Clasifica la cuatriada", "Compón un semidisminuido", "Oído: cadencia en menor o en mayor", "Al piano: practicar la cadencia"], "25": ["Cifra cada acorde prestado", "Compón un ♭VI", "Oído: acorde prestado o diatónico", "Armonizar una melodía con mixtura"], "26": ["Identifica el patrón", "Oído: cadena de dominantes", "Al piano: practicar las cadenas", "Escribe la voz de la séptima"], "27": ["Cifra el pivote Do → Sol", "Ejemplo: Do mayor → la menor", "Al piano: practicar y analizar", "Escribe el V7 de la nueva tonalidad"], "28": ["Identifica el acorde extendido", "Ejemplo: V13 – I", "Al piano: voicings prácticos", "Compón un acorde de novena"], "29": ["Distingue las tríadas sobre el bajo Fa", "Compón el napolitano", "Oído: cadencia con y sin napolitano", "Al piano: practicar la cadencia"], "30": ["Clasifica cada sexta", "Compón la sexta alemana", "Ejemplo: Fr+4/3 – V", "Al piano y en el repertorio"]};
 Object.keys(DROP2).forEach(function(t){L.TOPICS[t]=L.TOPICS[t].filter(function(s){return DROP2[t].indexOf(s.ti)<0;});});
+/* Condensación a 12 pasos: 2,1,2,2,1,1,1,2 por etapa */
+(function(){var TG=[2,1,2,2,1,1,1,2];
+ function pick(arr,s,n){var idx=arr.map(function(x,i){return i;});if(arr.length<=n)return idx;var keep=[],na=function(i){return !arr[i].auto;},i;
+  var T=function(i,re){return re.test(arr[i].ti);};
+  if(s===0){keep=[0];var c=idx.slice(1),best=null;c.forEach(function(i){if(best===null&&na(i)&&T(i,/^(Construye|Explora|Escucha|Escribe)/))best=i;});
+   if(best===null)c.forEach(function(i){if(best===null&&na(i))best=i;});if(best===null)best=c[0];keep.push(best);}
+  else if(s===1){var f=idx.filter(na);keep=[f.length?f[0]:0];}
+  else if(s===2){keep=[0];var b=null;idx.slice(1).forEach(function(i){if(b===null&&T(i,/Procedimiento|Método|procedimiento/))b=i;});if(b===null)b=1;keep.push(b);}
+  else if(s===3){keep=[0];var e=null;idx.slice(1).forEach(function(i){if(e===null&&T(i,/xcepci/))e=i;});if(e===null)e=idx.length-1;keep.push(e);}
+  else if(s===4){var o=idx.filter(function(i){return T(i,/^Oído/);}),f2=idx.filter(na);keep=[o.length?o[0]:(f2.length?f2[0]:0)];}
+  else if(s===5||s===6){var f3=idx.filter(na);keep=[f3.length?f3[0]:0];}
+  else keep=idx.slice(0,n);
+  return keep.slice(0,n);}
+ var OVR={40:[['Análisis armónico integral',0],['Análisis formal y melódico',0],['Identifica los recursos compositivos',1],['Forma binaria',1],['Suite barroca: las danzas',2],['Formas ternarias y compuestas',2],['Rondó: esquema y construcción',3],['Forma sonata: plan tonal y excepciones',3],['Concierto: doble exposición y cadenza',4],['Variaciones: procedimientos y límites',5],['Plan tonal de la binaria',6],['Evaluación final del tema',7]]};
+ Object.keys(OVR).forEach(function(t){var S=L.TOPICS[t];if(!S||S.length<=12)return;var out=[];OVR[t].forEach(function(o){S.forEach(function(s){if(s.ti===o[0]){s.st=o[1];out.push(s);}});});if(out.length===OVR[t].length)L.TOPICS[t]=out;});
+ Object.keys(L.TOPICS).forEach(function(t){var S=L.TOPICS[t];if(S.length<=12)return;var by={};S.forEach(function(s){(by[s.st]=by[s.st]||[]).push(s);});var out=[];
+  for(var k=0;k<8;k++){var arr=by[k]||[];pick(arr,k,TG[k]).forEach(function(i){out.push(arr[i]);});}
+  L.TOPICS[t]=out;});})();
 Object.keys(window.AH_FINALS||{}).forEach(function(t){var S=L.TOPICS[t];if(!S)return;S.forEach(function(s){if(s.ti==='Evaluación final del tema'){var q=window.AH_FINALS[t];s.r=function(box,api){window.AH_C.quiz(box,api,q.map(function(x){return {q:x.q,opts:x.opts.slice(),ans:0,why:x.why};}));};}});});
 var BLOQUES=[
  ['Bloque I · Fundamentos de teoría y armonía tonal',['Tonalidad','Escalas','Modos','Consonancia y disonancia','Intervalos en una tonalidad','Rítmica, métrica y organización','Acordes e inversiones','Acordes de séptima','Inversiones de acordes de séptima','Progresión V-I']],
